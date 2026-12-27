@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   CircleAlert,
@@ -209,8 +209,62 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [promo]);
 
+  // Arrow keys step back and forward through the game. null means "live".
+  const [reviewPly, setReviewPly] = useState(null);
+
+  useEffect(() => {
+    setReviewPly(null);
+  }, [view.fen]);
+
+  const reviewView = useMemo(() => {
+    if (reviewPly === null) return null;
+    const moves = gameRef.current.history({ verbose: true });
+    const replay = new Chess();
+    for (let index = 0; index < reviewPly && index < moves.length; index += 1) {
+      const move = moves[index];
+      replay.move({ from: move.from, to: move.to, promotion: move.promotion });
+    }
+    return makeSnapshot(replay);
+  }, [reviewPly, view.fen]);
+
+  useEffect(() => {
+    function onReviewKey(event) {
+      if (promo || setupOpen) return;
+      const total = view.history.length;
+      if (total === 0) return;
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setReviewPly((current) => {
+          const base = current === null ? total : current;
+          return Math.max(0, base - 1);
+        });
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setReviewPly((current) => {
+          if (current === null) return null;
+          const next = current + 1;
+          return next >= total ? null : next;
+        });
+      } else if (event.key === 'Escape') {
+        setReviewPly(null);
+      }
+    }
+
+    window.addEventListener('keydown', onReviewKey);
+    return () => window.removeEventListener('keydown', onReviewKey);
+  }, [promo, setupOpen, view.history.length]);
+
+  const displayView = reviewView ?? view;
+  const reviewing = reviewPly !== null;
+
   const interactive =
-    !view.outcome && view.turn === playerColor && !thinking && !botError && !promo;
+    !reviewing &&
+    !view.outcome &&
+    view.turn === playerColor &&
+    !thinking &&
+    !botError &&
+    !promo;
   const playerMoveCount = view.history.filter(
     (move) => move.color === playerColor,
   ).length;
@@ -320,11 +374,12 @@ export default function App() {
       color,
       isBot: color !== playerColor,
       levelLabel: LEVELS[level].label,
-      active: !view.outcome && view.turn === color,
-      thinking,
+      active: !view.outcome && view.turn === color && !reviewing,
+      thinking: thinking && !reviewing,
       winner: view.outcome?.winner === color,
-      captured: view.capturedBy[color],
-      lead: view.material[color] - view.material[otherColor(color)],
+      captured: displayView.capturedBy[color],
+      lead:
+        displayView.material[color] - displayView.material[otherColor(color)],
     };
   }
 
@@ -352,15 +407,27 @@ export default function App() {
 
           <div className="board-frame">
             <Board
-              board={view.board}
+              board={displayView.board}
               orientation={orientation}
-              selected={selected}
-              legalMoves={view.legalMoves}
-              lastMove={view.lastMove}
-              checkSquare={view.checkSquare}
+              selected={reviewing ? null : selected}
+              legalMoves={displayView.legalMoves}
+              lastMove={displayView.lastMove}
+              checkSquare={displayView.checkSquare}
+              positionFen={displayView.fen}
               onSquareClick={handleSquareClick}
               interactive={interactive}
             />
+
+            {reviewing && (
+              <div className="review-pill">
+                <span>
+                  Move {reviewPly} of {view.history.length}
+                </span>
+                <button type="button" onClick={() => setReviewPly(null)}>
+                  Live
+                </button>
+              </div>
+            )}
 
             {promo && (
               <div
