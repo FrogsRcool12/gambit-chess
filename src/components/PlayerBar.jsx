@@ -1,0 +1,91 @@
+import Piece from './Piece.jsx';
+import { COLOR_NAME } from '../lib/chessView.js';
+
+const GLYPH_ORDER = { p: 0, n: 1, b: 2, r: 3, q: 4, k: 5 };
+
+export default function PlayerBar({
+  color,
+  isBot,
+  levelLabel,
+  active,
+  thinking,
+  winner,
+  captured,
+  lead,
+}) {
+  const colorName = COLOR_NAME[color];
+  const pieces = captured
+    .map((type, index) => ({ type, index }))
+    .sort((a, b) => GLYPH_ORDER[a.type] - GLYPH_ORDER[b.type]);
+
+  let stateText = colorName;
+  if (winner) stateText = 'Winner';
+  else if (active) stateText = thinking && isBot ? 'Thinking' : 'To move';
+
+  return (
+    <div
+      className={`player-bar ${active ? 'is-active' : ''} ${
+        winner ? 'is-winner' : ''
+      }`}
+    >
+      <div className={`avatar ${isBot ? 'avatar--bot' : 'avatar--human'}`}>
+        {isBot ? (
+          <Piece color="w" type="n" className="avatar-piece" />
+        ) : (
+          <span aria-hidden="true">Y</span>
+        )}
+      </div>
+
+      <div className="player-main">
+        <div className="player-name-row">
+          <span className="player-name">{isBot ? 'Gambit Bot' : 'You'}</span>
+          <span className={`player-tag ${isBot ? '' : 'player-tag--you'}`}>
+            {isBot ? levelLabel : 'Player'}
+          </span>
+        </div>
+
+        <div className="player-sub">
+          <span className={`color-dot color-dot--${color}`} aria-hidden="true" />
+          <span>{colorName}</span>
+          <span className="sub-sep" aria-hidden="true">
+            ·
+          </span>
+          {pieces.length > 0 ? (
+            <span
+              className="captured-list"
+              aria-label={`${colorName} has captured ${pieces.length} ${
+                pieces.length === 1 ? 'piece' : 'pieces'
+              }`}
+            >
+              {pieces.map(({ type, index }) => (
+                <Piece
+                  key={`${type}-${index}`}
+                  color={color}
+                  type={type}
+                  className="captured-piece"
+                />
+              ))}
+            </span>
+          ) : (
+            <span className="capture-empty">No captures yet</span>
+          )}
+          {lead > 0 && (
+            <span
+              className="lead-chip"
+              title={`${colorName} is ahead by ${lead} ${
+                lead === 1 ? 'point' : 'points'
+              } of material`}
+            >
+              +{lead}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className={`player-state ${active ? 'is-active' : ''}`}>
+        {active && <span className="state-dot" aria-hidden="true" />}
+        {stateText}
+      </div>
+    </div>
+  );
+}
