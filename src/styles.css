@@ -496,7 +496,7 @@ button {
 
 .review-pill {
   position: absolute;
-  bottom: 22px;
+  bottom: -42px;
   left: 50%;
   z-index: 15;
   display: flex;
