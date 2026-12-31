@@ -77,7 +77,7 @@ function describeStatus(view, playerColor, thinking, botError) {
   if (thinking || view.turn !== playerColor) {
     return {
       title: 'Bot is thinking.',
-      detail: 'Gambit Bot is working on a reply.',
+      detail: 'Super Move Bot is working on a reply.',
       tone: 'thinking',
       badge: thinking ? 'thinking' : 'turn',
     };
@@ -390,8 +390,8 @@ export default function App() {
           <span className="brand-mark">
             <Piece color="w" type="n" className="brand-piece" />
           </span>
-          <span className="brand-name">Gambit</span>
-          <span className="brand-tag">Classic</span>
+          <span className="brand-name">Super Move</span>
+          <span className="brand-tag">Chess</span>
         </div>
         <span className="soon-pill">
           <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
