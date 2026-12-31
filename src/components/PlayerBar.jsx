@@ -38,7 +38,7 @@ export default function PlayerBar({
 
       <div className="player-main">
         <div className="player-name-row">
-          <span className="player-name">{isBot ? 'Gambit Bot' : 'You'}</span>
+          <span className="player-name">{isBot ? 'Super Move Bot' : 'You'}</span>
           <span className={`player-tag ${isBot ? '' : 'player-tag--you'}`}>
             {isBot ? levelLabel : 'Player'}
           </span>
