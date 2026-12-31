@@ -4,6 +4,7 @@ import '@fontsource-variable/fraunces/index.css';
 import '@fontsource-variable/dm-sans/index.css';
 import '@fontsource/noto-sans-symbols-2/400.css';
 import './styles.css';
+import './theme-midnight.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(
