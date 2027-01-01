@@ -1,0 +1,372 @@
+/* Supermove Chess win and loss overlay, winner highlights and
+   confetti or embers. Loaded after theme-motion.css. */
+
+/* ------------------------------------------------------------ Win overlay */
+
+.win-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(12, 8, 30, 0.5) 0%,
+    rgba(10, 7, 25, 0.8) 58%,
+    rgba(7, 5, 18, 0.93) 100%
+  );
+  pointer-events: none;
+  animation: win-fade 0.35s ease-out both;
+}
+
+.win-rays {
+  position: absolute;
+  inset: -70%;
+  opacity: 0.85;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 209, 102, 0.16) 0deg 7deg,
+    transparent 7deg 24deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  animation: win-spin 16s linear infinite;
+}
+
+.win-overlay.is-loss .win-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 59, 92, 0.16) 0deg 7deg,
+    transparent 7deg 24deg
+  );
+}
+
+.win-glow {
+  position: absolute;
+  width: 80%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 79, 163, 0.3) 0%,
+    rgba(124, 77, 255, 0.16) 42%,
+    transparent 68%
+  );
+  animation: win-pulse-glow 2.4s ease-in-out infinite;
+}
+
+.win-overlay.is-loss .win-glow {
+  background: radial-gradient(
+    circle,
+    rgba(255, 59, 92, 0.28) 0%,
+    rgba(124, 77, 255, 0.14) 42%,
+    transparent 68%
+  );
+}
+
+.win-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 28px);
+  padding: 18px 30px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(40, 25, 90, 0.95), rgba(16, 11, 38, 0.96));
+  box-shadow:
+    0 28px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 46px -12px rgba(255, 79, 163, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  text-align: center;
+  animation: win-card 0.68s cubic-bezier(0.18, 1.35, 0.36, 1) 0.15s both;
+}
+
+.win-overlay.is-loss .win-card {
+  background: linear-gradient(160deg, rgba(54, 20, 58, 0.95), rgba(16, 10, 28, 0.96));
+  box-shadow:
+    0 28px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 46px -12px rgba(255, 59, 92, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.win-badge {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 2px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #ff4fa3 0%, #7c4dff 100%);
+  color: #fff7ea;
+  box-shadow:
+    0 0 28px rgba(255, 79, 163, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  animation: win-badge 1.8s ease-in-out 0.5s infinite;
+}
+
+.win-overlay.is-loss .win-badge {
+  background: linear-gradient(140deg, #ff3b5c 0%, #361457 100%);
+  box-shadow:
+    0 0 26px rgba(255, 59, 92, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.win-badge .piece {
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+
+.win-eyebrow {
+  color: #ffd166;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.win-overlay.is-loss .win-eyebrow {
+  color: #ff9db0;
+}
+
+.win-title {
+  margin: 2px 0 0;
+  color: #fdf8ec;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 4.6vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  text-shadow: 0 0 24px rgba(255, 79, 163, 0.55);
+}
+
+.win-overlay.is-loss .win-title {
+  text-shadow: 0 0 24px rgba(255, 59, 92, 0.5);
+}
+
+.win-sub {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.win-confetti,
+.win-embers {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.win-confetti i {
+  position: absolute;
+  top: -22px;
+  left: var(--left);
+  width: var(--size);
+  height: calc(var(--size) * 0.55);
+  border-radius: 2px;
+  background: var(--color);
+  box-shadow: 0 0 8px -2px var(--color);
+  opacity: 0;
+  animation: win-confetti-fall var(--duration) linear var(--delay) both;
+  will-change: transform, opacity;
+}
+
+.win-confetti i.is-round {
+  height: var(--size);
+  border-radius: 50%;
+}
+
+.win-embers i {
+  position: absolute;
+  bottom: -14px;
+  left: var(--left);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd0d8 0%, #ff3b5c 55%, transparent 75%);
+  box-shadow: 0 0 10px rgba(255, 59, 92, 0.8);
+  opacity: 0;
+  animation: win-ember-rise var(--duration) ease-out var(--delay) both;
+  will-change: transform, opacity;
+}
+
+@keyframes win-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.9;
+    transform: translate3d(var(--drift), 108vh, 0) rotate(var(--spin));
+  }
+}
+
+@keyframes win-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+
+  15% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), -78vh, 0) scale(1.25);
+  }
+}
+
+@keyframes win-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes win-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes win-pulse-glow {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes win-card {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.72);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes win-badge {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg) scale(1);
+  }
+
+  50% {
+    transform: translateY(-5px) rotate(3deg) scale(1.06);
+  }
+}
+
+/* Winner highlights */
+
+.player-bar.is-winner .avatar {
+  animation: win-avatar-glow 1.6s ease-in-out infinite;
+}
+
+.player-bar.is-winner .player-state {
+  animation: win-state-glow 1.6s ease-in-out infinite;
+}
+
+.status-badge[data-badge='trophy'] {
+  animation: win-trophy-bounce 1.5s ease-in-out infinite;
+}
+
+@keyframes win-avatar-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 4px var(--accent);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 5px #ffd166,
+      0 0 22px rgba(255, 209, 102, 0.65);
+  }
+}
+
+@keyframes win-state-glow {
+  0%,
+  100% {
+    box-shadow: 0 6px 16px -10px rgba(255, 79, 163, 0.7);
+  }
+
+  50% {
+    box-shadow: 0 0 18px rgba(255, 79, 163, 0.85);
+  }
+}
+
+@keyframes win-trophy-bounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+
+  50% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .win-overlay {
+    border-radius: 18px;
+  }
+
+  .win-card {
+    padding: 14px 20px 16px;
+    border-radius: 18px;
+  }
+
+  .win-badge {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+  }
+
+  .win-badge .piece {
+    width: 34px;
+    height: 34px;
+  }
+
+  .win-title {
+    font-size: clamp(1.4rem, 5vw, 1.9rem);
+  }
+
+  .win-sub {
+    font-size: 11px;
+  }
+}
