@@ -113,7 +113,7 @@ export function useGameCore() {
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
         setReviewPly((current) => {
-       const base = current == null ? total - 1 : current;
+          const base = current == null ? total - 1 : current;
           return Math.max(0, base - 1);
         });
       } else if (event.key === 'ArrowRight') {
