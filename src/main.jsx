@@ -6,6 +6,7 @@ import '@fontsource/noto-sans-symbols-2/400.css';
 import './styles.css';
 import './theme-midnight.css';
 import './theme-supermoves.css';
+import './theme-danger.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(
