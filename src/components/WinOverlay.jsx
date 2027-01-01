@@ -1,4 +1,4 @@
-i]port { Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import Piece from './Piece.jsx';
 
 const CONFETTI_COLORS = ['#ff4fa3', '#7c4dff', '#5ff0ff', '#ffd166', '#f4efff'];
