@@ -37,6 +37,7 @@ export function useSupermoveGame() {
     cancelBot,
     diRequestRef,
     actions,
+    cards,
     interactive,
     canUndo,
     canPass,
