@@ -18,6 +18,7 @@ import {
 import { generateMoves } from './moves.js';
 import {
   abilityStatus,
+  getActions,
   mountInfo,
   dismountInfo,
   wrathTargets,
@@ -297,12 +298,13 @@ function applySuper(next, action, destroyed, rng) {
 
 function applyDismount(next, action, destroyed, labelOut) {
   const actor = next.turn;
+  const knight = next.board[action.from];
+  if (!knight || knight.color !== actor) throw new Error('You can only dismount your own knight');
   const info = dismountInfo(next, action.from);
   if (!info.ok) throw new Error(info.hint);
   if (info.promotion && !PROMOTION_PIECES.includes(action.promotion)) {
     throw new Error('Choose a promotion piece');
   }
-  const knight = next.board[action.from];
   const mounted = knight.mounted;
   const pawnPiece = {
     id: mounted.id,
@@ -339,6 +341,10 @@ export function applyAction(state, action, rng = Math.random) {
     }
     if (piece.cursed) throw new Error('A cursed bishop cannot use supermoves');
     if (action.ability !== 'divine-intervention') throw new Error('Unknown info action');
+    const last = next.history[next.history.length - 1];
+    if (last && last.color === actor && last.label === 'Divine Intervention') {
+      throw new Error('Divine Intervention was already used this turn');
+    }
     pay(next, actor, ABILITIES['divine-intervention'].cost);
     next.lastSquares = [action.from];
     const entry = {
@@ -356,6 +362,7 @@ export function applyAction(state, action, rng = Math.random) {
   }
 
   if (action.kind === 'pass') {
+    if (getActions(state).length > 0) throw new Error('You still have actions');
     next.epTarget = null;
     return finish(next, actor, 'pass', 'Pass', destroyed, before, beforeOpp, 'No action available');
   }
