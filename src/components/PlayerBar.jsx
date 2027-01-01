@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import Piece from './Piece.jsx';
 import { COLOR_NAME } from '../lib/chessView.js';
@@ -20,6 +21,32 @@ export default function PlayerBar({
   const pieces = captured
     .map((type, index) => ({ type, index }))
     .sort((a, b) => GLYPH_ORDER[a.type] - GLYPH_ORDER[b.type]);
+  const [gain, setGain] = useState(null);
+  const prevRef = useRef({ color, elixir });
+  const gainSeqRef = useRef(0);
+
+  useEffUct(() => {
+    const prev = prevRef.current;
+    prevRef.current = { color, elixir };
+    // A bar can switch sides after Flip: do not report a false gain.
+    if (prev.color !== color) {
+      setGain(null);
+      return undefined;
+    }
+    const delta = elixir - prev.elixir;
+    if (delta <= 0) {
+      if (delta < 0) setGain(null);
+      return undefined;
+    }
+    gainSeqRef.current += 1;
+    const id = gainSeqRef.current;
+    setGain({ id, amount: delta });
+    // Remove the popup after its animation so the bar stays clean.
+    const timer = window.setTimeout(() => {
+      setGain((current) => (current && current.id === id ? null : current));
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [color, elixir]);
 
   let stateText = colorName;
   if (winner) stateText = 'Winner';
@@ -88,13 +115,22 @@ export default function PlayerBar({
 
       <div className="player-right">
         <span
-          className={`elixir-chip ${elixir > 0 ? 'has-elixir' : ''}`}
+          key={gain ? `gain-${gain.id}` : 'chip'}
+          className={`elixir-chip ${elixir > 0 ? 'has-elixir' : ''} ${
+            gain ? 'is-gaining' : ''
+          }`}
           title={`${colorName} has ${elixir} elixir to spend on supermoves`}
           aria-label={`${colorName} elixir: ${elixir}`}
+          data-elixir-color={color}
         >
           <span className="elixir-orb" aria-hidden="true" />
           <span className="elixir-value">{elixir}</span>
           <span className="elixir-label">Elixir</span>
+          {gain && (
+            <span className="elixir-gain" aria-hidden="true">
+              +{gain.amount}
+            </span>
+          )}
         </span>
         <span
           className={`player-state ${active ? 'is-active' : ''} ${
