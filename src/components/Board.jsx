@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import Piece from './Piece.jsx';
 import {
@@ -12,6 +12,38 @@ import { PIECE_NAME } from '../lib/chessView.js';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
+// Slide a piece image from its old square to its new square (FLIP).
+function glidePiece(el, dx, dy, distance) {
+  const duration = Math.min(460, Math.max(240, Math.round(160 + distance * 0.55)));
+  el.classList.add('piece-moving');
+  el.style.transition = 'none';
+  el.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+  // Force layout so the browser records the start position before moving.
+  void el.offsetWidth;
+  el.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.78, 0.24, 1)`;
+  el.style.transform = 'translate(0px, 0px) scale(1)';
+
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    el.removeEventListener('transitionend', onEnd);
+    el.classList.remove('piece-moving');
+    el.style.transition = '';
+    el.style.transform = '';
+  };
+  const onEnd = (event) => {
+    if (event.propertyName === 'transform') finish();
+  };
+  el.addEventListener('transitionend', onEnd);
+  window.setTimeout(finish, duration + 120);
+}
+
+function popPiece(el, className) {
+  el.classList.add(className);
+  window.setTimeout(() => el.classList.remove(className), 620);
+}
+
 export default function Board({
   board,
   orientation,
@@ -22,6 +54,7 @@ export default function Board({
   lastSquares,
   advice,
   danger,
+  resetKey,
   positionKey,
   onSquareClick,
   interactive,
@@ -29,6 +62,9 @@ export default function Board({
   // Right-click drag draws a plan arrow. Right-click a square clears its arrows.
   const [arrows, setArrows] = useState([]);
   const [arrowFrom, setArrowFrom] = useState(null);
+  const boardRef = useRef(null);
+  const pieceRectsRef = useRef(new Map());
+  const boardMetaRef = useRef({ ready: false, orientation: null, resetKey: null, width: 0 });
 
   useEffect(() => {
     setArrows([]);
@@ -41,6 +77,74 @@ export default function Board({
     window.addEventListener('mouseup', clear);
     return () => window.removeEventListener('mouseup', clear);
   }, [arrowFrom]);
+
+  // FLIP animation: compare each piece's square before and after a position change.
+  useLayoutEffect(() => {
+    const boardEl = boardRef.current;
+    if (!boardEl) return;
+
+    // Finish any motion still running before reading fresh positions.
+    boardEl.querySelectorAll('.piece-moving, .piece-spawn, .piece-promoted').forEach((el) => {
+      el.classList.remove('piece-moving', 'piece-spawn', 'piece-promoted');
+      el.style.transition = '';
+      el.style.transform = '';
+    });
+
+    const boardRect = boardEl.getBoundingClientRect();
+    const meta = boardMetaRef.current;
+    const prevRects = pieceRectsRef.current;
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canAnimate =
+      meta.ready &&
+      meta.orientation === orientation &&
+      meta.resetKey === resetKey &&
+      Math.abs(meta.width - boardRect.width) < 0.5 &&
+      !reduced;
+
+    const elById = new Map();
+    boardEl.querySelectorAll('[data-piece-id]').forEach((el) => {
+      elById.set(Number(el.dataset.pieceId), el);
+    });
+
+    const nextRects = new Map();
+    for (let square = 0; square < 64; square += 1) {
+      const piece = board[square];
+      if (!piece) continue;
+      const el = elById.get(piece.id);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      const box = {
+        left: rect.left - boardRect.left,
+        top: rect.top - boardRect.top,
+      };
+      nextRects.set(piece.id, { ...box, type: piece.type });
+
+      if (!canAnimate) continue;
+      const prev = prevRects.get(piece.id);
+      if (!prev) {
+        popPiece(el, 'piece-spawn');
+        continue;
+      }
+      const dx = prev.left - box.left;
+      const dy = prev.top - box.top;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= 1) {
+        glidePiece(el, dx, dy, distance);
+      } else if (prev.type !== piece.type) {
+        popPiece(el, 'piece-promoted');
+      }
+    }
+
+    pieceRectsRef.current = nextRects;
+    boardMetaRef.current = {
+      ready: true,
+      orientation,
+      resetKey,
+      width: boardRect.width,
+    };
+  }, [board, orientation, resetKey]);
 
   function squareCenter(square) {
     const f = fileOf(square);
@@ -111,6 +215,7 @@ export default function Board({
 
   return (
     <div
+      ref={boardRef}
       className={`board ${interactive ? 'is-interactive' : ''}`}
       role="group"
       aria-label="Supermove Chess board"
@@ -191,7 +296,7 @@ export default function Board({
 
             {piece && (
               <>
-                <Piece color={piece.color} type={piece.type} />
+                <Piece color={piece.color} type={piece.type} data-piece-id={piece.id} />
                 {worth === 1 && (
                   <span className="value-badge" title="Worth 1 elixir">
                     1
