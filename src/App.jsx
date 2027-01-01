@@ -3,6 +3,7 @@ import {
   FlipVertical2,
   Plus,
   Sparkles,
+  TriangleAlert,
   Trophy,
   Undo2,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import Piece from './components/Piece.jsx';
 import PlayerBar from './components/PlayerBar.jsx';
 import SetupModal from './components/SetupModal.jsx';
 import SupermovePanel from './components/SupermovePanel.jsx';
+import { findKing, kingInDanger } from './engine/superchess/index.js';
 import { LEVELS } from './engine/levels.js';
 import { useSupermoveGame } from './game/useSupermove.js';
 import {
@@ -117,6 +119,10 @@ export default function App() {
   const capturedBy = capturedByColor(displayState);
   const material = materialTotals(capturedBy);
   const status = describeStatus(state, playerColor, thinking, botError, actions.length);
+  // A warning like check in regular chess: the player's king is under attack.
+  const kingDanger =
+    !reviewing && !state.outcome && kingInDanger(displayState, playerColor);
+  const dangerSquare = kingDanger ? findKing(displayState, playerColor) : null;
 
   const topColor = orientation === 'w' ? 'b' : 'w';
   const bottomColor = otherColor(topColor);
@@ -166,6 +172,7 @@ export default function App() {
               affectedKind={affectedKind}
               lastSquares={displayState.lastSquares}
               advice={reviewing ? null : recommendation}
+              danger={dangerSquare}
               positionKey={`${states.length}-${reviewPly ?? 'live'}`}
               onSquareClick={game.handleSquareClick}
               interactive={interactive}
@@ -228,6 +235,16 @@ export default function App() {
               </div>
               <StatusBadge badge={status.badge} turnColor={state.turn} />
             </div>
+
+            {kingDanger && (
+              <p className="status-warning" role="alert">
+                <TriangleAlert size={16} strokeWidth={2.4} aria-hidden="true" />
+                <span>
+                  <strong>Your king is in danger!</strong> An enemy piece can
+                  capture it.
+                </span>
+              </p>
+            )}
 
             {notice && (
               <p className="status-notice" role="alert">
