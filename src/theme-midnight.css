@@ -56,6 +56,7 @@ body {
 
 .brand-name {
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .soon-pill {
@@ -158,6 +159,11 @@ body {
   width: auto;
   height: 11.4cqw;
   filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5));
+}
+
+/* Every piece except the pawn is a little larger, so it fills its square. */
+.square .piece:not(.piece--p) {
+  height: 12.9cqw;
 }
 
 .review-pill {
