@@ -1,5 +1,6 @@
 /* Board geometry fix and the king danger warning.
-   Loaded after theme-supermoves.css. */
+   Loaded after theme-supermoves.css. It overrides the base .board/.square
+   track rules in styles.css and adds the king danger warning. */
 
 /* ------------------------------------------------ Board equal square rows */
 
@@ -62,6 +63,19 @@
   content: '';
   pointer-events: none;
   animation: danger-ring 1.2s ease-in-out infinite;
+}
+
+/* Compact danger state on the player's bar, visible beside the board. */
+.player-state.is-danger {
+  border-color: rgba(255, 120, 145, 0.65);
+  background: rgba(255, 59, 92, 0.18);
+  color: #ffe3e8;
+  box-shadow: 0 6px 16px -10px rgba(255, 59, 92, 0.9);
+}
+
+.player-state.is-danger svg {
+  flex: none;
+  color: #ff9db0;
 }
 
 @keyframes danger-pulse {
