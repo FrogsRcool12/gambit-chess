@@ -53,7 +53,7 @@ function Cell({ entries, lastIndex }) {
                 {note}
               </span>
             )}
-            {entry.destroyed?.length > 0 && (
+            {entry.detail && (
               <span className="move-detail">{entry.detail}</span>
             )}
           </span>

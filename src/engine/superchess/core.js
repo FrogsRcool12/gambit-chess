@@ -180,7 +180,8 @@ export function unitValue(piece) {
     case 'p':
       return 1;
     case 'n':
-      return (piece.original ? 3 : 1) + (piece.mounted ? 1 : 0);
+      // A mounted knight and its pawn are one unit worth exactly 4 elixir.
+      return piece.mounted ? 4 : piece.original ? 3 : 1;
     case 'b':
       return piece.original ? 3 : 1;
     case 'r':
