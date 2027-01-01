@@ -38,6 +38,31 @@ export default function SupermovePanel({
         ? 'Cursed · supermoves locked'
         : '';
 
+  const adviceBanner = recommendation && (
+    <div className="advice-banner" role="status">
+      <div className="advice-text">
+        <span className="advice-label">
+          <Sparkles size={12} strokeWidth={2.4} aria-hidden="true" />
+          Stockfish suggests
+        </span>
+        <strong>{adviceText(recommendation)}</strong>
+        <span className="advice-note">
+          It ignores supermoves and elixir. Accept it or play another move.
+        </span>
+      </div>
+      <div className="advice-actions">
+        <button type="button" className="advice-btn advice-btn--play" onClick={onPlayAdvice} disabled={!interactive}>
+          <Check size={12} strokeWidth={3} aria-hidden="true" />
+          Play
+        </button>
+        <button type="button" className="advice-btn" onClick={onDismissAdvice}>
+          <X size={12} strokeWidth={3} aria-hidden="true" />
+          Hide
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <section className="super-card" aria-label="Supermoves">
       <div className="panel-head">
@@ -46,6 +71,8 @@ export default function SupermovePanel({
           {piece ? `Elixir ${elixir}` : 'Elixir power'}
         </span>
       </div>
+
+      {adviceBanner}
 
       {!piece ? (
         <div className="super-empty">
@@ -85,31 +112,6 @@ export default function SupermovePanel({
             </span>
           </div>
 
-          {recommendation && (
-            <div className="advice-banner" role="status">
-              <div className="advice-text">
-                <span className="advice-label">
-                  <Sparkles size={12} strokeWidth={2.4} aria-hidden="true" />
-                  Stockfish suggests
-                </span>
-                <strong>{adviceText(recommendation)}</strong>
-                <span className="advice-note">
-                  It ignores supermoves and elixir. Accept it or play another move.
-                </span>
-              </div>
-              <div className="advice-actions">
-                <button type="button" className="advice-btn advice-btn--play" onClick={onPlayAdvice} disabled={!interactive}>
-                  <Check size={12} strokeWidth={3} aria-hidden="true" />
-                  Play
-                </button>
-                <button type="button" className="advice-btn" onClick={onDismissAdvice}>
-                  <X size={12} strokeWidth={3} aria-hidden="true" />
-                  Hide
-                </button>
-              </div>
-            </div>
-          )}
-
           {advisorNote && (
             <p className="advisor-note" role="status">
               {advisorNote}
@@ -121,6 +123,7 @@ export default function SupermovePanel({
               const ready = card.status === 'ready';
               const active = mode?.id === card.id;
               const busy = card.id === 'divine-intervention' && diBusy;
+              const advised = card.id === 'divine-intervention' && Boolean(recommendation);
               const gain =
                 card.id === 'devolution' && piece.type === 'q'
                   ? piece.original
@@ -131,6 +134,7 @@ export default function SupermovePanel({
               if (!ready) classes.push('is-locked');
               if (active) classes.push('is-active');
               if (busy) classes.push('is-busy');
+              if (advised) classes.push('is-locked');
               if (card.id === 'dismount') classes.push('is-free');
               return (
                 <button
@@ -138,7 +142,7 @@ export default function SupermovePanel({
                   key={card.id}
                   className={classes.join(' ')}
                   onClick={() => onCardClick(card)}
-                  disabled={!ready || !interactive || busy}
+                  disabled={!ready || !interactive || busy || advised}
                   aria-pressed={active}
                 >
                   <span className="super-item-top">
@@ -158,12 +162,15 @@ export default function SupermovePanel({
                     </span>
                   </span>
                   <span className="super-desc">{card.desc}</span>
-                  {card.hint && (
+                  {(busy || advised || card.hint) && (
                     <span className="super-hint">
-                      {busy ? 'Asking Stockfish…' : card.hint}
+                      {busy
+                        ? 'Asking Stockfish…'
+                        : advised
+                          ? 'Advice is showing. Play it or hide it first.'
+                          : card.hint}
                     </span>
                   )}
-                  {!card.hint && busy && <span className="super-hint">Asking Stockfish…</span>}
                 </button>
               );
             })}
