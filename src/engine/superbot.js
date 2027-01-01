@@ -3,12 +3,12 @@
 // and scores positions with material, piece squares, elixir and curses.
 
 import {
-  ABILITIES,
   applyAction,
   fileOf,
   getActions,
   rankOf,
   teleportDests,
+  unitValue,
 } from './superchess/index.js';
 import { LEVELS } from './levels.js';
 
@@ -76,8 +76,10 @@ export function evaluate(state) {
     const r = rankOf(sq);
     const f = fileOf(sq);
     const index = p.color === 'w' ? (7 - r) * 8 + f : r * 8 + f;
-    let value = VAL[p.type] + PST[p.type][index];
-    if (p.type === 'n' && p.mounted) value += 100;
+    // Combat strength comes from the piece type; the elixir worth follows the
+    // real value table (promoted pieces are worth 1, a mounted pair 4).
+    const value =
+      VAL[p.type] + PST[p.type][index] + unitValue(p) * ELIXIR_CP;
     if (p.cursed) {
       if (p.color === 'w') cursedW += 1;
       else cursedB += 1;
@@ -105,8 +107,7 @@ function actionPriority(state, action) {
     let score = 0;
     if (target) {
       if (target.type === 'k') score += 1000000;
-      else score += 10 * VAL[target.type] - (VAL[mover?.type] ?? 0) / 10;
-      if (target.mounted) score += 800;
+      else score += 10 * VAL[target.type] + 40 * unitValue(target) - (VAL[mover?.type] ?? 0) / 10;
     }
     if (action.promotion) score += 800;
     return score;
@@ -182,7 +183,6 @@ export function chooseAction(state, levelId = 'club') {
 
   let bestEntry = orderedRoot[0];
   let bestScore = -Infinity;
-  let completedDepth = 0;
 
   for (let depth = 1; depth <= config.maxDepth; depth += 1) {
     try {
@@ -214,7 +214,6 @@ export function chooseAction(state, levelId = 'club') {
       orderedRoot = scored.map((s) => ({ ...s.entry, priority: s.priority }));
       bestEntry = localBest;
       bestScore = localScore;
-      completedDepth = depth;
       if (Math.abs(bestScore) > MATE - 200) break;
       if (performance.now() > ctx.deadline) break;
     } catch (error) {
@@ -234,8 +233,5 @@ export function chooseAction(state, levelId = 'club') {
     chosen = pool[Math.floor(Math.random() * pool.length)];
   }
   if (chosen.chance) return { ...chosen.action };
-  void completedDepth;
   return { ...chosen.action };
 }
-
-export const BOT_ABILITY_NAMES = ABILITIES;
