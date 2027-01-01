@@ -13,7 +13,7 @@ import Piece from './components/Piece.jsx';
 import PlayerBar from './components/PlayerBar.jsx';
 import SetupModal from './components/SetupModal.jsx';
 import SupermovePanel from './components/SupermovePanel.jsx';
-import { findKing, kingInDanger } from './engine/superchess/index.js';
+import { kingDangerSquare } from './engine/superchess/index.js';
 import { LEVELS } from './engine/levels.js';
 import { useSupermoveGame } from './game/useSupermove.js';
 import {
@@ -120,9 +120,11 @@ export default function App() {
   const material = materialTotals(capturedBy);
   const status = describeStatus(state, playerColor, thinking, botError, actions.length);
   // A warning like check in regular chess: the player's king is under attack.
-  const kingDanger =
-    !reviewing && !state.outcome && kingInDanger(displayState, playerColor);
-  const dangerSquare = kingDanger ? findKing(displayState, playerColor) : null;
+  const dangerSquare =
+    !reviewing && !state.outcome
+      ? kingDangerSquare(displayState, playerColor)
+      : null;
+  const kingDanger = dangerSquare !== null;
 
   const topColor = orientation === 'w' ? 'b' : 'w';
   const bottomColor = otherColor(topColor);
@@ -136,6 +138,7 @@ export default function App() {
       active: !state.outcome && state.turn === color && !reviewing,
       thinking: thinking && !reviewing,
       winner: state.outcome?.winner === color,
+      inDanger: kingDanger && color === playerColor,
       captured: capturedBy[color],
       lead: material[color] - material[otherColor(color)],
       elixir: displayState.elixir[color],
