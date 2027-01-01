@@ -25,7 +25,7 @@ export default function PlayerBar({
   const prevRef = useRef({ color, elixir });
   const gainSeqRef = useRef(0);
 
-  useEffUct(() => {
+  useEffect(() => {
     const prev = prevRef.current;
     prevRef.current = { color, elixir };
     // A bar can switch sides after Flip: do not report a false gain.
