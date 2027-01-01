@@ -18,7 +18,7 @@ const PIECE_SRC = {
   b: { k: bK, q: bQ, r: bR, b: bB, n: bN, p: bP },
 };
 
-export default function Piece({ color, type, className = '' }) {
+export default function Piece({ color, type, className = '', ...rest }) {
   return (
     <img
       className={`piece piece--${color} piece--${type} ${className}`.trim()}
@@ -26,6 +26,7 @@ export default function Piece({ color, type, className = '' }) {
       alt=""
       aria-hidden="true"
       draggable="false"
+      {...rest}
     />
   );
 }
