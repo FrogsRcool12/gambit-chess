@@ -21,6 +21,7 @@ export default function Board({
   affectedKind,
   lastSquares,
   advice,
+  danger,
   positionKey,
   onSquareClick,
   interactive,
@@ -132,6 +133,7 @@ export default function Board({
         if (advice && (advice.from === entry.square || advice.to === entry.square)) {
           classes.push(entry.square === advice.to ? 'is-advice-to' : 'is-advice-from');
         }
+        if (danger === entry.square) classes.push('is-in-danger');
         if (target) {
           classes.push('is-target');
           if (target === 'capture') classes.push('is-capture');
@@ -148,6 +150,7 @@ export default function Board({
         const label = [
           name,
           pieceLabel,
+          danger === entry.square ? 'in danger' : null,
           selected === entry.square ? 'selected' : null,
           target ? 'highlighted target' : null,
         ]
@@ -170,6 +173,9 @@ export default function Board({
             aria-pressed={selected === entry.square}
             data-square={name}
           >
+            {danger === entry.square && (
+              <span className="check-glow" aria-hidden="true" />
+            )}
             {target === 'quiet' && (
               <span className="move-hint move-hint--quiet" aria-hidden="true" />
             )}
