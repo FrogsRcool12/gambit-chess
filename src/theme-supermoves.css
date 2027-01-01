@@ -1,0 +1,637 @@
+/* Supermove Chess: elixir chips, supermove cards, board badges and overlays.
+   Loaded after theme-midnight.css so it extends the Midnight Arcade look. */
+
+/* ----------------------------------------------------------- Elixir chip */
+
+.player-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  gap: 4px;
+}
+
+.elixir-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgba(95, 240, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(9, 20, 40, 0.78);
+  color: #d9fbff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.elixir-chip.has-elixir {
+  border-color: rgba(95, 240, 255, 0.62);
+  box-shadow: 0 0 14px -4px rgba(95, 240, 255, 0.72);
+}
+
+.elixir-orb {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, #5ff0ff 45%, #1c7bff 100%);
+  box-shadow: 0 0 8px rgba(95, 240, 255, 0.8);
+}
+
+.elixir-value {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.elixir-label {
+  color: #8fe9f7;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------- Board badges & hints */
+
+.move-hint--super {
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  border: clamp(3px, 0.58cqw, 5px) solid #5ff0ff;
+  border-radius: 14px;
+  background: rgba(95, 240, 255, 0.12);
+  box-shadow:
+    0 0 14px rgba(95, 240, 255, 0.8),
+    inset 0 0 10px rgba(95, 240, 255, 0.35);
+}
+
+.move-hint--teleport {
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  border: clamp(2px, 0.42cqw, 4px) dashed #ffd166;
+  background: rgba(255, 209, 102, 0.12);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.55);
+}
+
+.square.is-affected {
+  box-shadow:
+    inset 0 0 0 100px rgba(255, 59, 92, 0.34),
+    inset 0 0 0 3px rgba(255, 130, 148, 0.92);
+}
+
+.square.is-affected .piece {
+  filter: drop-shadow(0 0 8px rgba(255, 59, 92, 0.95));
+}
+
+.square.is-teleport-zone {
+  box-shadow:
+    inset 0 0 0 100px rgba(95, 240, 255, 0.18),
+    inset 0 0 0 2px rgba(95, 240, 255, 0.55);
+}
+
+.square.is-advice-from {
+  box-shadow:
+    inset 0 0 0 100px rgba(95, 240, 255, 0.22),
+    inset 0 0 0 3px #5ff0ff;
+}
+
+.square.is-advice-to {
+  box-shadow:
+    inset 0 0 0 100px rgba(95, 240, 255, 0.36),
+    inset 0 0 0 4px #b7fbff,
+    0 0 18px rgba(95, 240, 255, 0.8);
+}
+
+.value-badge {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.32em;
+  border: 1px solid rgba(95, 240, 255, 0.65);
+  border-radius: 999px;
+  background: rgba(9, 9, 24, 0.84);
+  color: #cdFbff;
+  font-size: clamp(7px, 1.55cqw, 11px);
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.mount-badge {
+  position: absolute;
+  top: 3%;
+  right: 3%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  padding: 4%;
+  border-radius: 26%;
+  background: linear-gradient(140deg, rgba(255, 79, 163, 0.96), rgba(124, 77, 255, 0.96));
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+
+.mount-badge .piece {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+
+.mount-badge.is-cursed {
+  background: linear-gradient(140deg, #6b6486, #3a3352);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.curse-badge {
+  position: absolute;
+  top: 4%;
+  left: 4%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  border: 1px solid rgba(255, 110, 140, 0.85);
+  border-radius: 50%;
+  background: #22101f;
+  color: #ff9db2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.curse-badge svg {
+  width: 58%;
+  height: 58%;
+}
+
+/* ----------------------------------------------------------- Status notice */
+
+.status-notice {
+  position: relative;
+  z-index: 1;
+  margin: -10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 120, 145, 0.42);
+  border-radius: 10px;
+  background: rgba(255, 90, 120, 0.14);
+  color: #ffc2cf;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* -------------------------------------------------------- Supermove panel */
+
+.super-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(21, 16, 48, 0.9);
+  box-shadow:
+    0 20px 44px -30px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.super-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.super-empty-lead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.super-tip {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.super-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.super-piece {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.super-piece-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #2a1f66;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.super-piece-icon .piece {
+  width: 32px;
+  height: 32px;
+}
+
+.super-piece-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.super-piece-name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.super-piece-sub {
+  overflow: hidden;
+  color: #ffb3d9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.super-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 248px;
+  overflow-y: auto;
+  padding-right: 3px;
+  scrollbar-color: rgba(244, 239, 255, 0.24) transparent;
+  scrollbar-width: thin;
+}
+
+.super-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: none;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid rgba(236, 228, 255, 0.14);
+  border-radius: 13px;
+  background: rgba(244, 239, 255, 0.045);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.super-item:hover:not(:disabled) {
+  border-color: rgba(255, 79, 163, 0.7);
+  background: rgba(255, 79, 163, 0.1);
+  transform: translateY(-1px);
+}
+
+.super-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.super-item.is-active {
+  border-color: var(--accent);
+  background: rgba(255, 79, 163, 0.16);
+  box-shadow: 0 0 0 2px rgba(255, 79, 163, 0.2);
+}
+
+.super-item:disabled {
+  cursor: not-allowed;
+}
+
+.super-item.is-locked {
+  opacity: 0.58;
+}
+
+.super-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.super-item-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+}
+
+.super-cost {
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid rgba(95, 240, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(95, 240, 255, 0.12);
+  color: #bff7ff;
+}
+
+.super-cost-num,
+.super-cost-gain {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.super-cost-gain {
+  color: #8dffcf;
+}
+
+.super-cost-label {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.super-desc {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+
+.super-hint {
+  color: #ffb3d9;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.super-item.is-locked .super-hint {
+  color: #ffcf8a;
+}
+
+.super-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 79, 163, 0.42);
+  border-radius: 13px;
+  background: rgba(255, 79, 163, 0.12);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.super-confirm--soft {
+  border-color: rgba(95, 240, 255, 0.3);
+  background: rgba(95, 240, 255, 0.07);
+}
+
+.super-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.super-go,
+.super-cancel {
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 11.5px;
+}
+
+.super-pass {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+/* ------------------------------------------------------ Divine advice card */
+
+.advice-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid rgba(95, 240, 255, 0.45);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(31, 86, 120, 0.55), rgba(21, 16, 48, 0.7));
+  box-shadow: 0 0 20px -8px rgba(95, 240, 255, 0.7);
+}
+
+.advice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.advice-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #8fe9f7;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.advice-text strong {
+  color: #eafdff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.advice-note {
+  color: var(--ink-2);
+  font-size: 10.5px;
+  line-height: 1.35;
+  opacity: 0.82;
+}
+
+.advice-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.advice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid rgba(95, 240, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(95, 240, 255, 0.1);
+  color: #d9fbff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.advice-btn--play {
+  border-color: #5ff0ff;
+  background: #5ff0ff;
+  color: #06222b;
+}
+
+.advice-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.advisor-note {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(95, 240, 255, 0.25);
+  border-radius: 10px;
+  background: rgba(95, 240, 255, 0.07);
+  color: #bdf6ff;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------- Score sheet */
+
+.move-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.move-san {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.move-main {
+  font-weight: 700;
+}
+
+.move-elixir {
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.move-elixir.is-gain {
+  background: rgba(95, 240, 255, 0.16);
+  color: #8fe9f7;
+}
+
+.move-elixir.is-spend {
+  background: rgba(255, 79, 163, 0.16);
+  color: #ff9ed0;
+}
+
+.move-san.is-super .move-main {
+  color: #ffd166;
+}
+
+.move-san.is-info .move-main {
+  color: #8fe9f7;
+}
+
+.move-san.is-dismount .move-main {
+  color: #b8a8ff;
+}
+
+.move-san.is-pass .move-main {
+  color: var(--muted);
+}
+
+.move-san.is-last .move-main {
+  color: inherit;
+}
+
+.move-detail {
+  width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.move-san.is-last .move-detail {
+  color: rgba(26, 11, 34, 0.78);
+}
+
+.move-san.is-last .move-elixir.is-gain {
+  background: rgba(26, 11, 34, 0.18);
+  color: #0b3b46;
+}
+
+.move-san.is-last .move-elixir.is-spend {
+  background: rgba(26, 11, 34, 0.18);
+  color: #5c1038;
+}
+
+/* -------------------------------------------------------------- Responsive */
+
+@media (max-width: 640px) {
+  .super-card {
+    padding: 15px 14px 12px;
+    border-radius: 18px;
+  }
+
+  .player-name-row {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+
+  .elixir-chip {
+    padding: 4px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .elixir-label {
+    display: none;
+  }
+}
