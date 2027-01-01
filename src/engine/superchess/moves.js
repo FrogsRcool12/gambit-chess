@@ -12,6 +12,8 @@ import {
   rankOf,
   onBoard,
   idx,
+  findKing,
+  otherColor,
 } from './core.js';
 
 export function generateMoves(state) {
@@ -118,4 +120,77 @@ export function generateMoves(state) {
   }
 
   return moves;
+}
+
+/** True when any piece of color `by` attacks `target` like in regular chess. */
+export function isSquareAttacked(state, target, by) {
+  const b = state.board;
+  const tf = fileOf(target);
+  const tr = rankOf(target);
+
+  // Pawns: a white pawn stands one rank below the target, a black pawn above.
+  const pawnRank = tr + (by === 'w' ? -1 : 1);
+  for (const df of [-1, 1]) {
+    const f = tf + df;
+    if (!onBoard(f, pawnRank)) continue;
+    const p = b[idx(f, pawnRank)];
+    if (p && p.color === by && p.type === 'p') return true;
+  }
+
+  // Knights, including mounted knights. The carried pawn does not attack.
+  for (const [df, dr] of KNIGHT_STEPS) {
+    const f = tf + df;
+    const r = tr + dr;
+    if (!onBoard(f, r)) continue;
+    const p = b[idx(f, r)];
+    if (p && p.color === by && p.type === 'n') return true;
+  }
+
+  // The enemy king.
+  for (const [df, dr] of KING_STEPS) {
+    const f = tf + df;
+    const r = tr + dr;
+    if (!onBoard(f, r)) continue;
+    const p = b[idx(f, r)];
+    if (p && p.color === by && p.type === 'k') return true;
+  }
+
+  // Rooks and queens along ranks and files.
+  for (const [df, dr] of ROOK_DIRS) {
+    let f = tf + df;
+    let r = tr + dr;
+    while (onBoard(f, r)) {
+      const p = b[idx(f, r)];
+      if (p) {
+        if (p.color === by && (p.type === 'r' || p.type === 'q')) return true;
+        break;
+      }
+      f += df;
+      r += dr;
+    }
+  }
+
+  // Bishops and queens along diagonals.
+  for (const [df, dr] of BISHOP_DIRS) {
+    let f = tf + df;
+    let r = tr + dr;
+    while (onBoard(f, r)) {
+      const p = b[idx(f, r)];
+      if (p) {
+        if (p.color === by && (p.type === 'b' || p.type === 'q')) return true;
+        break;
+      }
+      f += df;
+      r += dr;
+    }
+  }
+
+  return false;
+}
+
+/** True when the king of `color` is attacked (in check, in regular chess terms). */
+export function kingInDanger(state, color) {
+  const kingSquare = findKing(state, color);
+  if (kingSquare < 0) return false;
+  return isSquareAttacked(state, kingSquare, otherColor(color));
 }
