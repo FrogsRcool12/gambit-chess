@@ -21,7 +21,7 @@ const PIECE_SRC = {
 export default function Piece({ color, type, className = '' }) {
   return (
     <img
-      className={`piece piece--${color} ${className}`.trim()}
+      className={`piece piece--${color} piece--${type} ${className}`.trim()}
       src={PIECE_SRC[color][type]}
       alt=""
       aria-hidden="true"
