@@ -2,21 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createState,
-  isSquareAttacked,
+  kingDangerSquare,
   kingInDanger,
 } from '../src/engine/superchess/index.js';
-import { makeState } from './helpers.mjs';
+import { makeState, sq } from './helpers.mjs';
 
 test('initial position: neither king is in danger', () => {
   const state = createState();
   assert.equal(kingInDanger(state, 'w'), false);
   assert.equal(kingInDanger(state, 'b'), false);
+  assert.equal(kingDangerSquare(state, 'w'), null);
 });
 
 test('rook and queen give danger along open lines; blockers stop it', () => {
   const open = makeState({ pieces: [['wK', 'e1'], ['bK', 'h8'], ['bR', 'e8']] });
   assert.equal(kingInDanger(open, 'w'), true);
+  assert.equal(kingDangerSquare(open, 'w'), sq('e1'));
   assert.equal(kingInDanger(open, 'b'), false);
+  assert.equal(kingDangerSquare(open, 'b'), null);
 
   const blocked = makeState({
     pieces: [['wK', 'e1'], ['wP', 'e4'], ['bK', 'h8'], ['bR', 'e8']],
@@ -76,7 +79,7 @@ test('cursed pieces still attack, and a missing king is not in danger', () => {
   assert.equal(kingInDanger(cursed, 'w'), true);
 
   const noKing = makeState({ pieces: [['bK', 'e8'], ['wR', 'e1']] });
-  assert.equal(isSquareAttacked(noKing, 60, 'b'), false);
-  assert.equal(kingInDanger(noKing, 'w'), false);
+  assert.equal(kingDangerSquare(noKing, 'w'), null);
+  assert.equal(kingDangerSquare(noKing, 'b'), sq('e8'));
   assert.equal(kingInDanger(noKing, 'b'), true, 'white rook on e1 attacks e8');
 });

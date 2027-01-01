@@ -188,9 +188,14 @@ export function isSquareAttacked(state, target, by) {
   return false;
 }
 
+/** Square of the king of `color` when it is attacked, otherwise null. */
+export function kingDangerSquare(state, color) {
+  const kingSquare = findKing(state, color);
+  if (kingSquare < 0) return null;
+  return isSquareAttacked(state, kingSquare, otherColor(color)) ? kingSquare : null;
+}
+
 /** True when the king of `color` is attacked (in check, in regular chess terms). */
 export function kingInDanger(state, color) {
-  const kingSquare = findKing(state, color);
-  if (kingSquare < 0) return false;
-  return isSquareAttacked(state, kingSquare, otherColor(color));
+  return kingDangerSquare(state, color) !== null;
 }
