@@ -588,13 +588,12 @@
 
 .move-detail {
   width: 100%;
-  overflow: hidden;
   color: var(--muted);
   font-size: 9.5px;
   font-weight: 500;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
   opacity: 0.9;
 }
 
