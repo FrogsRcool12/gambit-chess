@@ -1,8 +1,8 @@
 /**
- * Starts the bot in a Worker so the board stays responsive.
- * If Workers are unavailable, the same engine runs on the main thread.
+ * Starts the Super Move Bot in a Worker so the board stays responsive.
+ * If Workers are unavailable, the same search runs on the main thread.
  */
-export function startBotMove(fen, level) {
+export function startBotMove(state, level) {
   let worker = null;
   let cancelWorker = null;
   let cancelled = false;
@@ -16,7 +16,7 @@ export function startBotMove(fen, level) {
   }
 
   async function runFallback() {
-    const { chooseMove } = await import('./bot.js');
+    const { chooseAction } = await import('./superbot.js');
     return new Promise((resolve, reject) => {
       window.setTimeout(() => {
         if (cancelled) {
@@ -24,7 +24,7 @@ export function startBotMove(fen, level) {
           return;
         }
         try {
-          resolve(chooseMove(fen, level));
+          resolve({ ok: true, action: chooseAction(state, level) });
         } catch (error) {
           reject(error);
         }
@@ -50,7 +50,7 @@ export function startBotMove(fen, level) {
           resolve(data);
         };
         worker.onerror = () => reject(new Error('Bot worker failed'));
-        worker.postMessage({ fen, level });
+        worker.postMessage({ state, level });
       });
       return result;
     } catch (error) {

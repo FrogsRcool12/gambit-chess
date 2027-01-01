@@ -1,10 +1,10 @@
-import { chooseMove } from './bot.js';
+import { chooseAction } from './superbot.js';
 
 self.onmessage = (event) => {
-  const { fen, level } = event.data ?? {};
+  const { state, level } = event.data ?? {};
   try {
-    const result = chooseMove(fen, level);
-    self.postMessage({ ok: true, ...result });
+    const action = chooseAction(state, level);
+    self.postMessage({ ok: true, action });
   } catch (error) {
     self.postMessage({ ok: false, error: String(error) });
   }
