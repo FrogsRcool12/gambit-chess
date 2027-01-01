@@ -1,3 +1,5 @@
+// Display helpers shared by the Supermove Chess interface.
+
 export const PIECE_GLYPH = {
   k: '♚',
   q: '♛',
@@ -24,47 +26,20 @@ export function otherColor(color) {
   return color === 'w' ? 'b' : 'w';
 }
 
-/**
- * Plain-data view of a Chess instance. React renders from this snapshot,
- * while the engine instance itself stays in a ref.
- */
-export function makeSnapshot(game) {
-  const history = game.history({ verbose: true });
-  const board = game.board();
-  const turn = game.turn();
-
-  let outcome = null;
-  if (game.isCheckmate()) {
-    outcome = { type: 'checkmate', winner: otherColor(turn) };
-  } else if (game.isStalemate()) {
-    outcome = { type: 'stalemate' };
-  } else if (game.isInsufficientMaterial()) {
-    outcome = { type: 'draw', reason: 'insufficient' };
-  } else if (game.isThreefoldRepetition()) {
-    outcome = { type: 'draw', reason: 'repetition' };
-  } else if (game.isDrawByFiftyMoves?.()) {
-    outcome = { type: 'draw', reason: 'fifty' };
-  } else if (game.isDraw()) {
-    outcome = { type: 'draw', reason: 'other' };
-  }
-
-  const inCheck = game.inCheck();
-  let checkSquare = null;
-  if (inCheck) {
-    for (const row of board) {
-      for (const piece of row) {
-        if (piece && piece.type === 'k' && piece.color === turn) {
-          checkSquare = piece.square;
-        }
-      }
+/** Pieces each side has destroyed, taken from the full game history. */
+export function capturedByColor(state) {
+  const capturedBy = { w: [], b: [] };
+  for (const entry of state.history) {
+    for (const destroyed of entry.destroyed ?? []) {
+      const capturer = otherColor(destroyed.color);
+      capturedBy[capturer].push(destroyed.type);
+      if (destroyed.mounted) capturedBy[capturer].push('p');
     }
   }
+  return capturedBy;
+}
 
-  const capturedBy = { w: [], b: [] };
-  for (const move of history) {
-    if (move.captured) capturedBy[move.color].push(move.captured);
-  }
-
+export function materialTotals(capturedBy) {
   const material = { w: 0, b: 0 };
   for (const color of ['w', 'b']) {
     material[color] = capturedBy[color].reduce(
@@ -72,20 +47,11 @@ export function makeSnapshot(game) {
       0,
     );
   }
+  return material;
+}
 
-  const last = history.at(-1) ?? null;
-
-  return {
-    fen: game.fen(),
-    board,
-    turn,
-    history,
-    inCheck,
-    checkSquare,
-    outcome,
-    legalMoves: outcome ? [] : game.moves({ verbose: true }),
-    lastMove: last ? { from: last.from, to: last.to } : null,
-    capturedBy,
-    material,
-  };
+/** Short elixir note for the score sheet, e.g. "+9" or "-7". */
+export function elixirNote(entry) {
+  if (!entry.elixirDelta) return '';
+  return entry.elixirDelta > 0 ? `+${entry.elixirDelta}` : `${entry.elixirDelta}`;
 }

@@ -12,6 +12,7 @@ export default function PlayerBar({
   winner,
   captured,
   lead,
+  elixir,
 }) {
   const colorName = COLOR_NAME[color];
   const pieces = captured
@@ -82,9 +83,20 @@ export default function PlayerBar({
         </div>
       </div>
 
-      <div className={`player-state ${active ? 'is-active' : ''}`}>
-        {active && <span className="state-dot" aria-hidden="true" />}
-        {stateText}
+      <div className="player-right">
+        <span
+          className={`elixir-chip ${elixir > 0 ? 'has-elixir' : ''}`}
+          title={`${colorName} has ${elixir} elixir to spend on supermoves`}
+          aria-label={`${colorName} elixir: ${elixir}`}
+        >
+          <span className="elixir-orb" aria-hidden="true" />
+          <span className="elixir-value">{elixir}</span>
+          <span className="elixir-label">Elixir</span>
+        </span>
+        <span className={`player-state ${active ? 'is-active' : ''}`}>
+          {active && <span className="state-dot" aria-hidden="true" />}
+          {stateText}
+        </span>
       </div>
     </div>
   );
