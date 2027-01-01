@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react';
 import Piece from './Piece.jsx';
 import { COLOR_NAME } from '../lib/chessView.js';
 
@@ -13,6 +14,7 @@ export default function PlayerBar({
   captured,
   lead,
   elixir,
+  inDanger,
 }) {
   const colorName = COLOR_NAME[color];
   const pieces = captured
@@ -21,6 +23,7 @@ export default function PlayerBar({
 
   let stateText = colorName;
   if (winner) stateText = 'Winner';
+  else if (inDanger) stateText = 'King in danger';
   else if (active) stateText = thinking && isBot ? 'Thinking' : 'To move';
 
   return (
@@ -93,8 +96,16 @@ export default function PlayerBar({
           <span className="elixir-value">{elixir}</span>
           <span className="elixir-label">Elixir</span>
         </span>
-        <span className={`player-state ${active ? 'is-active' : ''}`}>
-          {active && <span className="state-dot" aria-hidden="true" />}
+        <span
+          className={`player-state ${active ? 'is-active' : ''} ${
+            inDanger ? 'is-danger' : ''
+          }`}
+        >
+          {inDanger ? (
+            <TriangleAlert size={12} strokeWidth={2.6} aria-hidden="true" />
+          ) : (
+            active && <span className="state-dot" aria-hidden="true" />
+          )}
           {stateText}
         </span>
       </div>
