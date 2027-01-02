@@ -8,11 +8,13 @@ import {
   Undo2,
 } from 'lucide-react';
 import Board from './components/Board.jsx';
+import GameFx from './components/GameFx.jsx';
 import MoveList from './components/MoveList.jsx';
 import Piece from './components/Piece.jsx';
 import PlayerBar from './components/PlayerBar.jsx';
 import SetupModal from './components/SetupModal.jsx';
 import SupermovePanel from './components/SupermovePanel.jsx';
+import WinOverlay from './components/WinOverlay.jsx';
 import { kingDangerSquare } from './engine/superchess/index.js';
 import { LEVELS } from './engine/levels.js';
 import { useSupermoveGame } from './game/useSupermove.js';
@@ -105,6 +107,7 @@ export default function App() {
     notice,
     thinking,
     botError,
+    gameId,
     setupOpen,
     setSetupOpen,
     canUndo,
@@ -176,10 +179,19 @@ export default function App() {
               lastSquares={displayState.lastSquares}
               advice={reviewing ? null : recommendation}
               danger={dangerSquare}
+              resetKey={gameId}
               positionKey={`${states.length}-${reviewPly ?? 'live'}`}
               onSquareClick={game.handleSquareClick}
               interactive={interactive}
             />
+
+            {!reviewing && state.outcome?.type === 'king-captured' && (
+              <WinOverlay
+                key={`${states.length}-${state.outcome.winner}`}
+                winner={state.outcome.winner}
+                playerColor={playerColor}
+              />
+            )}
 
             {reviewing && (
               <div className="review-pill">
@@ -315,6 +327,8 @@ export default function App() {
           </section>
         </aside>
       </main>
+
+      <GameFx entry={state.lastEntry} token={states.length} />
 
       {setupOpen && (
         <SetupModal
