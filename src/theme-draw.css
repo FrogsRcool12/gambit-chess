@@ -1,0 +1,42 @@
+/* Threefold repetition draw overlay. Loaded after theme-win.css. */
+
+.win-overlay.is-draw .win-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(95, 240, 255, 0.14) 0deg 7deg,
+    transparent 7deg 24deg
+  );
+}
+
+.win-overlay.is-draw .win-glow {
+  background: radial-gradient(
+    circle,
+    rgba(95, 240, 255, 0.26) 0%,
+    rgba(124, 77, 255, 0.14) 42%,
+    transparent 68%
+  );
+}
+
+.win-overlay.is-draw .win-card {
+  background: linear-gradient(160deg, rgba(22, 38, 84, 0.95), rgba(14, 12, 36, 0.96));
+  box-shadow:
+    0 28px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 46px -12px rgba(95, 240, 255, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.win-overlay.is-draw .win-badge {
+  background: linear-gradient(140deg, #5ff0ff 0%, #7c4dff 100%);
+  color: #0b0820;
+  box-shadow:
+    0 0 26px rgba(95, 240, 255, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.win-overlay.is-draw .win-eyebrow {
+  color: #9cf6ff;
+}
+
+.win-overlay.is-draw .win-title {
+  text-shadow: 0 0 24px rgba(95, 240, 255, 0.45);
+}

@@ -9,6 +9,7 @@ import './theme-supermoves.css';
 import './theme-board.css';
 import './theme-motion.css';
 import './theme-win.css';
+import './theme-draw.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(
