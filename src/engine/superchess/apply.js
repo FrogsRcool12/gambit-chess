@@ -318,4 +318,101 @@ function applyDismount(next, action, destroyed, labelOut) {
   };
   knight.mounted = null;
   next.board[info.to] = pawnPiece;
-  next.lastSquares = [action.fr
+  next.lastSquares = [action.frb20s info.to];
+  labelOut.push(
+    `Dismount${info.promotion ? `=${action.promotion.toUpperCase()}` : ''}`,
+  );
+  return `Pawn set down on ${sqName(info.to)}`;
+}
+
+/**
+ * Counts the position after an action. When the same position with the same
+ * side to move appears for the third time, the game ends in a draw.
+ */
+function trackRepetition(prev, next) {
+  const counts = next.repetition;
+  // The starting position of the game counts as its first appearance.
+  if (prev.history.length === 0) {
+    const startKey = positionKey(prev);
+    if (!counts[startKey]) counts[startKey] = 1;
+  }
+  const key = positionKey(next);
+  const count = (counts[key] ?? 0) + 1;
+  counts[key] = count;
+  if (count >= 3 && !next.outcome) {
+    next.outcome = { type: 'threefold-repetition', winner: null };
+  }
+  return next;
+}
+
+export function applyAction(state, action, rng = Math.random) {
+  if (!state || !action) throw new Error('Missing action');
+  if (state.outcome) throw new Error('The game is already over');
+  const actor = state.turn;
+  const opp = otherColor(actor);
+  const next = cloneState(state);
+  const before = next.elixir[actor];
+  const beforeOpp = next.elixir[opp];
+  const destroyed = [];
+
+  if (action.kind === 'info') {
+    const piece = next.board[action.from];
+    if (!piece || piece.color !== actor || piece.type !== 'b') {
+      throw new Error('Divine Intervention needs your bishop');
+    }
+    if (piece.cursed) throw new Error('A cursed bishop cannot use supermoves');
+    if (action.ability !== 'divine-intervention') throw new Error('Unknown info action');
+    const last = next.history[next.history.length - 1];
+    if (last && last.color === actor && last.label === 'Divine Intervention') {
+      throw new Error('Divine Intervention was already used this turn');
+    }
+    pay(next, actor, ABILITIES['divine-intervention'].cost);
+    next.lastSquares = [action.from];
+    const entry = {
+      color: actor,
+      kind: 'super',
+      label: 'Divine Intervention',
+      detail: 'Asked Stockfish for a move idea · -3 elixir',
+      moveNo: next.moveNo,
+      elixirDelta: -3,
+      destroyed: [],
+    };
+    next.history.push(entry);
+    next.lastEntry = entry;
+    return trackRepetition(state, next);
+  }
+
+  if (action.kind === 'pass') {
+    if (getActions(state).length > 0) throw new Error('You still have actions');
+    next.epTarget = null;
+    return trackRepetition(
+      state,
+      finish(next, actor, 'pass', 'Pass', destroyed, before, beforeOpp, 'No action available'),
+    );
+  }
+
+  if (action.kind === 'dismount') {
+    next.epTarget = null;
+    const labelOut = [];
+    const extra = applyDismount(next, action, destroyed, labelOut);
+    return trackRepetition(
+      state,
+      finish(next, actor, 'dismount', labelOut[0], destroyed, before, beforeOpp, extra),
+    );
+  }
+
+  if (action.kind === 'super') {
+    next.epTarget = null;
+    const { label, extra } = applySuper(next, action, destroyed, rng);
+    return trackRepetition(
+      state,
+      finish(next, actor, 'super', label, destroyed, before, beforeOpp, extra),
+    );
+  }
+
+  const label = applyMove(next, action, destroyed);
+  return trackRepetition(
+    state,
+    finish(next, actor, 'move', label, destroyed, before, beforeOpp),
+  );
+}
