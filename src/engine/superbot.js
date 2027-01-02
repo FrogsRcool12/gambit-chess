@@ -6,6 +6,7 @@ import {
   applyAction,
   fileOf,
   getActions,
+  nameToSq,
   rankOf,
   teleportDests,
   unitValue,
@@ -14,9 +15,28 @@ import { LEVELS } from './levels.js';
 
 const MATE = 1000000;
 const TIMEOUT = Symbol('search-timeout');
+const OPENING_PLIES = 8;
+const OPENING_CHOICES = 3;
+const OPENING_WEIGHTS = [3, 2, 1];
 const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900 };
 const ELIXIR_CP = 16;
 const CURSE_CP = 25;
+
+// Opening book for the bot's first move as White and its first reply as Black.
+// Squares are written as from+to, e.g. 'e2e4'.
+const FIRST_MOVES = ['e2e4', 'd2d4', 'g1f3', 'c2c4', 'g2g3', 'b2b3', 'b1c3', 'e2e3', 'd2d3'];
+const FIRST_REPLIES = {
+  e4: ['e7e5', 'c7c5', 'e7e6', 'c7c6', 'd7d5', 'd7d6', 'g8f6', 'b8c6'],
+  d4: ['d7d5', 'g8f6', 'e7e6', 'c7c6', 'g7g6', 'd7d6', 'c7c5'],
+  Nf3: ['d7d5', 'g8f6', 'c7c5', 'e7e6', 'd7d6', 'g7g6'],
+  c4: ['e7e5', 'g8f6', 'e7e6', 'c7c5', 'g7g6', 'd7d5'],
+  g3: ['d7d5', 'e7e5', 'g8f6', 'c7c5', 'e7e6'],
+  b3: ['e7e5', 'd7d5', 'g8f6', 'c7c5', 'e7e6'],
+  Nc3: ['d7d5', 'e7e5', 'g8f6', 'c7c5', 'e7e6'],
+  e3: ['e7e5', 'd7d5', 'g8f6', 'c7c5'],
+  d3: ['e7e5', 'd7d5', 'g8f6', 'c7c5'],
+};
+const GENERIC_REPLIES = ['e7e5', 'd7d5', 'g8f6', 'c7c5', 'e7e6', 'd7d6', 'b8c6'];
 
 // Piece-square tables from White's side, rank 8 first.
 const PST = {
@@ -132,7 +152,10 @@ function ordered(state, actions) {
 function negamax(state, depth, alpha, beta, ply, ctx) {
   ctx.nodes += 1;
   if ((ctx.nodes & 31) === 0 && performance.now() > ctx.deadline) throw TIMEOUT;
-  if (state.outcome) return -(MATE - ply);
+  if (state.outcome) {
+    // A repetition draw is worth nothing; a captured king is the worst loss.
+    return state.outcome.type === 'king-captured' ? -(MATE - ply) : 0;
+  }
   if (depth <= 0) return sideScore(state);
 
   let actions = getActions(state).filter(
@@ -155,17 +178,86 @@ function negamax(state, depth, alpha, beta, ply, ctx) {
   return best;
 }
 
+/** First move from the opening book, or null when the game is past the book. */
+function openingBook(state, raw, random) {
+  if (state.elixir.w !== 0 || state.elixir.b !== 0) return null;
+  let specs;
+  if (state.history.length === 0 && state.moveNo === 1 && state.turn === 'w') {
+    specs = FIRST_MOVES;
+  } else if (state.history.length === 1 && state.moveNo === 2) {
+    const first = state.history[0];
+    if (first.kind !== 'move') return null;
+    specs = FIRST_REPLIES[first.label] ?? GENERIC_REPLIES;
+  } else {
+    return null;
+  }
+  const legal = [];
+  for (const spec of specs) {
+    const from = nameToSq(spec.slice(0, 2));
+    const to = nameToSq(spec.slice(2, 4));
+    const action = raw.find(
+      (item) => item.kind === 'move' && item.from === from && item.to === to && !item.promotion,
+    );
+    if (action) legal.push(action);
+  }
+  if (legal.length === 0) return null;
+  return legal[Math.floor(random() * legal.length)];
+}
+
+/** Score of one root entry. With alpha = -Infinity the score is exact. */
+function rootScore(state, entry, depth, alpha, ctx) {
+  if (entry.chance) {
+    let sum = 0;
+    for (const act of entry.chance) {
+      const next = applyAction(state, act, ctx.rng);
+      sum += -negamax(next, depth - 1, -Infinity, -alpha, 1, ctx);
+    }
+    return sum / Math.max(1, entry.chance.length);
+  }
+  const next = applyAction(state, entry.action, ctx.rng);
+  return -negamax(next, depth - 1, -Infinity, -alpha, 1, ctx);
+}
+
+/** Pick among the best opening moves: the top move gets weight 3, then 2, then 1. */
+function chooseOpening(pool, random) {
+  let total = 0;
+  for (let i = 0; i < pool.length; i += 1) total += OPENING_WEIGHTS[i];
+  let roll = random() * total;
+  for (let i = 0; i < pool.length; i += 1) {
+    roll -= OPENING_WEIGHTS[i];
+    if (roll < 0) return pool[i].entry;
+  }
+  return pool[0].entry;
+}
+
+/** Weighted pick among close moves: the best move has the most weight. */
+function chooseFromPool(pool, bestScore, margin, random) {
+  if (pool.length === 1) return pool[0].entry;
+  let total = 0;
+  for (const item of pool) total += margin - (bestScore - item.score) + 1;
+  let roll = random() * total;
+  for (const item of pool) {
+    roll -= margin - (bestScore - item.score) + 1;
+    if (roll < 0) return item.entry;
+  }
+  return pool[0].entry;
+}
+
 /**
  * Pick an action for the side to move. Returns null when the game is over,
  * {kind:'pass'} when no action exists, otherwise a plain action object.
+ * `random` can be supplied for repeatable tests.
  */
-export function chooseAction(state, levelId = 'club') {
+export function chooseAction(state, levelId = 'club', random = Math.random) {
   const config = LEVELS[levelId] ?? LEVELS.club;
   if (!state || state.outcome) return null;
   const raw = getActions(state);
   if (raw.length === 0) return { kind: 'pass' };
 
-  const ctx = { deadline: performance.now() + config.timeMs, nodes: 0, rng: Math.random };
+  const booked = openingBook(state, raw, random);
+  if (booked) return booked;
+
+  const ctx = { deadline: performance.now() + config.timeMs, nodes: 0, rng: random };
 
   // Random Teleport is a chance move: its value is the average over squares.
   let orderedRoot = ordered(state, raw).map((action) => {
@@ -183,37 +275,39 @@ export function chooseAction(state, levelId = 'club') {
 
   let bestEntry = orderedRoot[0];
   let bestScore = -Infinity;
+  let ranked = null;
+  const opening = state.history.length < OPENING_PLIES;
+  const margin = Math.max(0, (opening ? config.openingMargin : config.moveMargin) ?? 0);
 
+  // Root search with alpha cutoffs. A move that cannot beat the best one only
+  // gets a quick bound; when that bound is within `margin` the move is searched
+  // again with a full window so close moves get exact, fair scores.
   for (let depth = 1; depth <= config.maxDepth; depth += 1) {
     try {
       let alpha = -Infinity;
       let localBest = orderedRoot[0];
-      let localScore = -Infinity;
       const scored = [];
       for (const entry of orderedRoot) {
         let score;
         if (entry.chance) {
-          let sum = 0;
-          for (const act of entry.chance) {
-            const next = applyAction(state, act, ctx.rng);
-            sum += -negamax(next, depth - 1, -Infinity, Infinity, 1, ctx);
-          }
-          score = sum / Math.max(1, entry.chance.length);
+          score = rootScore(state, entry, depth, -Infinity, ctx);
         } else {
-          const next = applyAction(state, entry.action, ctx.rng);
-          score = -negamax(next, depth - 1, -Infinity, -alpha, 1, ctx);
+          score = rootScore(state, entry, depth, alpha, ctx);
+          if (score <= alpha && score >= alpha - margin) {
+            score = rootScore(state, entry, depth, -Infinity, ctx);
+          }
         }
-        scored.push({ entry, score, priority: entry.priority });
-        if (score > localScore) {
-          localScore = score;
+        scored.push({ entry, score });
+        if (score > alpha) {
+          alpha = score;
           localBest = entry;
         }
-        if (score > alpha) alpha = score;
       }
       scored.sort((a, b) => b.score - a.score);
-      orderedRoot = scored.map((s) => ({ ...s.entry, priority: s.priority }));
+      orderedRoot = scored.map((item) => item.entry);
+      ranked = scored;
       bestEntry = localBest;
-      bestScore = localScore;
+      bestScore = alpha;
       if (Math.abs(bestScore) > MATE - 200) break;
       if (performance.now() > ctx.deadline) break;
     } catch (error) {
@@ -223,15 +317,39 @@ export function chooseAction(state, levelId = 'club') {
   }
 
   let chosen = bestEntry;
+  const forced = Math.abs(bestScore) > MATE - 200;
+
+  if (forced) {
+    // Take a forced win or the longest defence. When several moves force the
+    // same result, any of them is fine.
+    const top = ranked ? ranked.filter((item) => item.score === bestScore) : [];
+    if (top.length > 1) chosen = top[Math.floor(random() * top.length)].entry;
+  } else if (ranked && ranked.length > 1) {
+    if (opening) {
+      // In the opening, give the top moves a fair chance as long as none of
+      // them is far behind. This keeps the bot from repeating one line.
+      const pool = ranked
+        .slice(0, OPENING_CHOICES)
+        .filter((item) => item.score >= bestScore - margin);
+      if (pool.length > 1) chosen = chooseOpening(pool, random);
+    } else if (margin > 0) {
+      // Moves that score almost the same are all good. Pick one at random so
+      // the bot does not repeat the same game every time.
+      const pool = ranked.filter((item) => item.score >= bestScore - margin);
+      chosen = chooseFromPool(pool, bestScore, margin, random);
+    }
+  }
+
+  // Casual players sometimes pick the second or third best move.
   const canBlunder =
     config.blunderChance > 0 &&
-    Math.abs(bestScore) < MATE - 200 &&
-    orderedRoot.length > 1 &&
-    Math.random() < config.blunderChance;
+    !forced &&
+    ranked &&
+    ranked.length > 1 &&
+    random() < config.blunderChance;
   if (canBlunder) {
-    const pool = orderedRoot.slice(1, Math.min(3, orderedRoot.length));
-    chosen = pool[Math.floor(Math.random() * pool.length)];
+    const pool = ranked.slice(1, Math.min(3, ranked.length));
+    chosen = pool[Math.floor(random() * pool.length)].entry;
   }
-  if (chosen.chance) return { ...chosen.action };
   return { ...chosen.action };
 }
