@@ -6,6 +6,8 @@ export const LEVELS = {
     maxDepth: 2,
     timeMs: 350,
     blunderChance: 0.22,
+    openingMargin: 300,
+    moveMargin: 65,
   },
   club: {
     label: 'Club',
@@ -13,6 +15,8 @@ export const LEVELS = {
     maxDepth: 3,
     timeMs: 850,
     blunderChance: 0,
+    openingMargin: 250,
+    moveMargin: 50,
   },
   sharp: {
     label: 'Sharp',
@@ -20,6 +24,8 @@ export const LEVELS = {
     maxDepth: 4,
     timeMs: 1700,
     blunderChance: 0,
+    openingMargin: 60,
+    moveMargin: 15,
   },
 };
 
