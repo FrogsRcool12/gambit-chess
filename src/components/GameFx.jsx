@@ -44,7 +44,13 @@ export default function GameFx({ entry, token }) {
     const previous = lastTokenRef.current;
     lastTokenRef.current = token;
     // Undo, review, and a new game do not play effects.
-    if (token !== previous + 1) return;
+    if (token !== previous + 1) {
+      // A rollback (undo, new game) also clears any effect still on screen.
+      timersRef.current.forEach((timer) => window.clearTimeout(timer));
+      timersRef.current.clear();
+      setItems((current) => (current.length === 0 ? current : []));
+      return;
+    }
     if (!entry || reducedMotion()) return;
     const destroyed = entry.destroyed ?? [];
     if (destroyed.length === 0) return;
