@@ -1,6 +1,7 @@
 import {
   CircleAlert,
   FlipVertical2,
+  Handshake,
   Plus,
   Sparkles,
   TriangleAlert,
@@ -42,6 +43,13 @@ function describeStatus(state, playerColor, thinking, botError, actionCount) {
       badge: 'trophy',
     };
   }
+  if (state.outcome?.type === 'threefold-repetition') {
+    return {
+      title: 'Draw by repetition.',
+      detail: 'The same position appeared three times. Undo or start a new game.',
+      badge: 'draw',
+    };
+  }
   if (thinking || state.turn !== playerColor) {
     return {
       title: 'Bot is thinking.',
@@ -77,6 +85,7 @@ function StatusBadge({ badge, turnColor }) {
         </span>
       )}
       {badge === 'trophy' && <Trophy size={22} strokeWidth={1.9} />}
+      {badge === 'draw' && <Handshake size={22} strokeWidth={1.9} />}
       {badge === 'error' && <CircleAlert size={22} strokeWidth={1.9} />}
       {badge === 'turn' && <Piece color={turnColor} type="k" />}
     </div>
@@ -186,10 +195,11 @@ export default function App() {
               interactive={interactive}
             />
 
-            {!reviewing && state.outcome?.type === 'king-captured' && (
+            {!reviewing && state.outcome && (
               <WinOverlay
-                key={`${states.length}-${state.outcome.winner}`}
+                key={`${states.length}-${state.outcome.type}`}
                 winner={state.outcome.winner}
+                draw={state.outcome.type === 'threefold-repetition'}
                 playerColor={playerColor}
               />
             )}
