@@ -143,6 +143,7 @@ export function createState() {
     history: [],
     lastEntry: null,
     lastSquares: [],
+    repetition: {},
   };
 }
 
@@ -170,7 +171,50 @@ export function cloneState(s) {
     history: s.history.slice(),
     lastEntry: s.lastEntry,
     lastSquares: s.lastSquares.slice(),
+    repetition: { ...(s.repetition ?? {}) },
   };
+}
+
+/** Castling rights (KQkq) that still exist on the board. */
+export function castlingRights(state) {
+  let rights = '';
+  const wk = state.board[idx(4, 0)];
+  if (wk && wk.color === 'w' && wk.type === 'k' && !wk.moved) {
+    const rk = state.board[idx(7, 0)];
+    const rq = state.board[idx(0, 0)];
+    if (rk && rk.color === 'w' && rk.type === 'r' && !rk.moved) rights += 'K';
+    if (rq && rq.color === 'w' && rq.type === 'r' && !rq.moved) rights += 'Q';
+  }
+  const bk = state.board[idx(4, 7)];
+  if (bk && bk.color === 'b' && bk.type === 'k' && !bk.moved) {
+    const rk = state.board[idx(7, 7)];
+    const rq = state.board[idx(0, 7)];
+    if (rk && rk.color === 'b' && rk.type === 'r' && !rk.moved) rights += 'k';
+    if (rq && rq.color === 'b' && rq.type === 'r' && !rq.moved) rights += 'q';
+  }
+  return rights || '-';
+}
+
+/**
+ * Identity of a position for repetition rules. Two positions count as the
+ * same when the pieces, side to move, castling rights, en passant target,
+ * elixir, curses, mounted pawns and promotion origins all match.
+ */
+export function positionKey(state) {
+  let board = '';
+  for (let sq = 0; sq < 64; sq += 1) {
+    const p = state.board[sq];
+    if (!p) {
+      board += '.';
+      continue;
+    }
+    board += p.color + p.type;
+    if (!p.original) board += '~';
+    if (p.cursed) board += '!';
+    if (p.mounted) board += p.mounted.cursed ? 'M!' : 'M';
+    board += ' ';
+  }
+  return `${board}|${state.turn}|${castlingRights(state)}|${state.epTarget ?? '-'}|${state.elixir.w},${state.elixir.b}`;
 }
 
 /** Elixir value of one unit (a mounted knight and its pawn count as one unit). */
