@@ -145,6 +145,7 @@ export default function App() {
       captured: capturedBy[color],
       lead: material[color] - material[otherColor(color)],
       elixir: displayState.elixir[color],
+      liveElixir: state.elixir[color],
     };
   }
 
