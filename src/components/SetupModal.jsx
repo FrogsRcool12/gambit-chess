@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Shuffle, X } from 'lucide-react';
 import Piece from './Piece.jsx';
 import { LEVELS, LEVEL_IDS } from '../engine/levels.js';
@@ -22,7 +22,8 @@ export default function SetupModal({ initialSide, initialLevel, onClose, onStart
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  useEffect(() => {
+  // Layout effect: the scrollbar returns before the board measures its new game.
+  useLayoutEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     startRef.current?.focus();
