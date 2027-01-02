@@ -73,6 +73,77 @@ test('random engine playout never throws and respects elixir', () => {
   }
 });
 
+const actionKey = (action) =>
+  action.kind === 'move'
+    ? `move:${action.from}-${action.to}`
+    : `${action.kind}:${action.ability ?? ''}@${action.from ?? ''}>${action.target ?? ''}`;
+
+test('bot plays a variety of first moves and replies to 1.e4', () => {
+  let seed = 2027;
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const start = createState();
+  const afterE4 = applyAction(start, { kind: 'move', from: sq('e2'), to: sq('e4') });
+  const firstMoves = new Set();
+  const replies = new Set();
+  for (let i = 0; i < 30; i += 1) {
+    const first = chooseAction(start, 'club', random);
+    assert.doesNotThrow(() => applyAction(start, first));
+    firstMoves.add(actionKey(first));
+    const reply = chooseAction(afterE4, 'club', random);
+    assert.doesNotThrow(() => applyAction(afterE4, reply));
+    replies.add(actionKey(reply));
+  }
+  assert.ok(firstMoves.size >= 5, `expected several first moves, got ${firstMoves.size}`);
+  assert.ok(replies.size >= 5, `expected several replies to 1.e4, got ${replies.size}`);
+});
+
+test('bot chooses different good moves in the same position', () => {
+  const afterE4 = applyAction(createState(), { kind: 'move', from: sq('e2'), to: sq('e4') });
+  const s = applyAction(afterE4, { kind: 'move', from: sq('e7'), to: sq('e5') });
+  const first = chooseAction(s, 'club', () => 0);
+  const second = chooseAction(s, 'club', () => 0.99);
+  assert.notEqual(actionKey(first), actionKey(second));
+  assert.equal(applyAction(s, first).outcome, null);
+  assert.equal(applyAction(s, second).outcome, null);
+});
+
+test('bot varies its reply after 1.e4 d6 2.Nf3 even when one move scores best', () => {
+  let s = createState();
+  for (const [from, to] of [['e2', 'e4'], ['d7', 'd6'], ['g1', 'f3']]) {
+    s = applyAction(s, { kind: 'move', from: sq(from), to: sq(to) });
+  }
+  const first = chooseAction(s, 'club', () => 0);
+  const second = chooseAction(s, 'club', () => 0.99);
+  assert.notEqual(actionKey(first), actionKey(second));
+  assert.equal(applyAction(s, first).outcome, null);
+  assert.equal(applyAction(s, second).outcome, null);
+});
+
+test('bot stops when a threefold repetition ends the game', () => {
+  const cycle = [['g1', 'f3'], ['g8', 'f6'], ['f3', 'g1'], ['f6', 'g8']];
+  let s = createState();
+  for (let round = 0; round < 2; round += 1) {
+    for (const [from, to] of cycle) {
+      s = applyAction(s, { kind: 'move', from: sq(from), to: sq(to) });
+    }
+  }
+  assert.equal(s.outcome?.type, 'threefold-repetition');
+  assert.equal(chooseAction(s, 'club'), null);
+});
+
+test('bot takes a king capture on every random roll', () => {
+  const s = makeState({ turn: 'w', pieces: [['wK', 'a1'], ['wR', 'e1'], ['bK', 'e8']] });
+  for (const roll of [0, 0.4, 0.99]) {
+    const action = chooseAction(s, 'casual', () => roll);
+    assert.ok(action);
+    const next = applyAction(s, action);
+    assert.equal(next.outcome?.winner, 'w');
+  }
+});
+
 test('board FEN for the advisor starts as the standard chess position', () => {
   const s = createState();
   assert.equal(
