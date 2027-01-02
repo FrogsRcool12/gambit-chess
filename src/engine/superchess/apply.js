@@ -14,6 +14,7 @@ import {
   otherColor,
   unitValue,
   cloneState,
+  positionKey,
 } from './core.js';
 import { generateMoves } from './moves.js';
 import {
@@ -221,7 +222,7 @@ function applySuper(next, action, destroyed, rng) {
     case 'enemy-grapple': {
       const friendly = id === 'rescue-hook';
       const target = action.target;
-      if (!hookTargets(next, from, friendly).includes(target)) {
+      if (hookTargets(next, from, friendly).includes(target)) {
         throw new Error('That piece cannot be pulled');
       }
       const df = Math.sign(fileOf(target) - fileOf(from));
@@ -282,7 +283,7 @@ function applySuper(next, action, destroyed, rng) {
       break;
     }
     case 'ascension': {
-      if (!PROMOTION_PIECES.includes(action.promotion)) throw new Error('Choose a piece');
+      if (!PROMOTION_P%CES.includes(action.promotion)) throw new Error('Choose a piece');
       piece.type = action.promotion;
       piece.original = false;
       piece.moved = true;
@@ -324,6 +325,26 @@ function applyDismount(next, action, destroyed, labelOut) {
   return `Pawn set down on ${sqName(info.to)}`;
 }
 
+/**
+ * Counts the position after an action. When the same position with the same
+ * side to move appears for the third time, the game ends in a draw.
+ */
+function trackRepetition(prev, next) {
+  const counts = next.repetition;
+  // The starting position of the game counts as its first appearance.
+  if (prev.history.length === 0) {
+    const startKey = positionKey(prev);
+    if (!counts[startKey]) counts[startKey] = 1;
+  }
+  const key = positionKey(next);
+  const count = (counts[key] ?? 0) + 1;
+  counts[key] = count;
+  if (count >= 3 && !next.outcome) {
+    next.outcome = { type: 'threefold-repetition', winner: null };
+  }
+  return next;
+}
+
 export function applyAction(state, action, rng = Math.random) {
   if (!state || !action) throw new Error('Missing action');
   if (state.outcome) throw new Error('The game is already over');
@@ -358,27 +379,40 @@ export function applyAction(state, action, rng = Math.random) {
     };
     next.history.push(entry);
     next.lastEntry = entry;
-    return next;
+    return trackRepetition(state, next);
   }
 
   if (action.kind === 'pass') {
     if (getActions(state).length > 0) throw new Error('You still have actions');
     next.epTarget = null;
-    return finish(next, actor, 'pass', 'Pass', destroyed, before, beforeOpp, 'No action available');
+    return trackRepetition(
+      state,
+      finish(next, actor, 'pass', 'Pass', destroyed, before, beforeOpp, 'No action available'),
+    );
   }
 
   if (action.kind === 'dismount') {
     next.epTarget = null;
     const labelOut = [];
     const extra = applyDismount(next, action, destroyed, labelOut);
-    return finish(next, actor, 'dismount', labelOut[0], destroyed, before, beforeOpp, extra);
+    return trackRepetition(
+      state,
+      finish(next, actor, 'dismount', labelOut[0], destroyed, before, beforeOpp, extra),
+    );
   }
 
   if (action.kind === 'super') {
     next.epTarget = null;
     const { label, extra } = applySuper(next, action, destroyed, rng);
-    return finish(next, actor, 'super', label, destroyed, before, beforeOpp, extra);
+    return trackRepetition(
+      state,
+      finish(next, actor, 'super', label, destroyed, before, beforeOpp, extra),
+    );
   }
 
   const label = applyMove(next, action, destroyed);
-  return finish(next, actor, 'move', label, destroyed, before, beforeOpp);}
+  return trackRepetition(
+    state,
+    finish(next, actor, 'move', label, destroyed, before, beforeOpp),
+  );
+}
