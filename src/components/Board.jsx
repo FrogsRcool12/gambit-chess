@@ -114,7 +114,10 @@ export default function Board({
       if (!piece) continue;
       const el = elById.get(piece.id);
       if (!el) continue;
-      const rect = el.getBoundingClientRect();
+      // Anchor on the square, not the image box: sprite images have no width
+      // until they load, so an image box can move after mount back to center.
+      const holder = el.closest('.square') || el;
+      const rect = holder.getBoundingClientRect();
       const box = {
         left: rect.left - boardRect.left,
         top: rect.top - boardRect.top,
